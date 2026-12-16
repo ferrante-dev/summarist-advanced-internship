@@ -1,0 +1,134 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function owns(uid) {
+      return request.auth != null &&
+        request.auth.uid == uid;
+    }
+
+    function isMember() {
+      return request.auth != null &&
+        request.auth.token.firebase.sign_in_provider
+          != 'anonymous';
+    }
+
+    function validLibrary(bookId) {
+      let data = request.resource.data;
+
+      return data.keys().hasOnly([
+        'id',
+        'title',
+        'author',
+        'imageLink',
+        'subTitle',
+        'subscriptionRequired',
+        'saved',
+        'finished'
+      ]) &&
+      data.keys().hasAll([
+        'id',
+        'title',
+        'author',
+        'imageLink',
+        'subTitle',
+        'subscriptionRequired'
+      ]) &&
+      data.id == bookId &&
+      data.title is string &&
+      data.author is string &&
+      data.imageLink is string &&
+      data.subTitle is string &&
+      data.subscriptionRequired is bool &&
+      (
+        !data.keys().hasAny(['saved']) ||
+        data.saved is bool
+      ) &&
+      (
+        !data.keys().hasAny(['finished']) ||
+        data.finished is bool
+      );
+    }
+
+    function validCheckout() {
+      let data = request.resource.data;
+
+      return data.keys().hasOnly([
+        'price',
+        'mode',
+        'success_url',
+        'cancel_url',
+        'trial_period_days'
+      ]) &&
+      data.keys().hasAll([
+        'price',
+        'mode',
+        'success_url',
+        'cancel_url'
+      ]) &&
+      data.mode == 'subscription' &&
+      (
+        (
+          data.price == 'price_1UnQxX3qY2PUx4LDB4FdCvJP' &&
+          !data.keys().hasAny(['trial_period_days'])
+        ) ||
+        (
+          data.price == 'price_1UnR1a3qY2PUx4LDJFaFPdSl' &&
+          data.trial_period_days == 7
+        )
+      ) &&
+      (
+        (
+          data.success_url ==
+            'http://localhost:3000/settings?checkout=success' &&
+          data.cancel_url ==
+            'http://localhost:3000/choose-plan?checkout=cancelled'
+        ) ||
+        (
+          data.success_url ==
+            'https://YOUR-VERCEL-DOMAIN/settings?checkout=success' &&
+          data.cancel_url ==
+            'https://YOUR-VERCEL-DOMAIN/choose-plan?checkout=cancelled'
+        )
+      );
+    }
+
+    match /users/{uid}/library/{bookId} {
+      allow read, delete: if owns(uid);
+
+      allow create, update:
+        if owns(uid) && validLibrary(bookId);
+    }
+
+    match /customers/{uid} {
+      allow read: if owns(uid);
+      allow write: if false;
+
+      match /checkout_sessions/{sessionId} {
+        allow read: if owns(uid);
+
+        allow create:
+          if owns(uid) &&
+          isMember() &&
+          validCheckout();
+
+        allow update, delete: if false;
+      }
+
+      match /subscriptions/{subscriptionId} {
+        allow read: if owns(uid);
+        allow write: if false;
+      }
+
+      match /payments/{paymentId} {
+        allow read: if owns(uid);
+        allow write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
