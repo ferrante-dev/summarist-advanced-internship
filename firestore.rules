@@ -87,9 +87,9 @@ service cloud.firestore {
         ) ||
         (
           data.success_url ==
-            'https://YOUR-VERCEL-DOMAIN/settings?checkout=success' &&
+            'https://summarist-flax.vercel.app/settings' &&
           data.cancel_url ==
-            'https://YOUR-VERCEL-DOMAIN/choose-plan?checkout=cancelled'
+            'https://summarist-flax.vercel.app/choose-plan'
         )
       );
     }
