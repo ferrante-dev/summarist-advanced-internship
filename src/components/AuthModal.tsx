@@ -1,28 +1,35 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-
 import { FiX, FiUser, FiArrowLeft } from "react-icons/fi";
-
 import { FcGoogle } from "react-icons/fc";
-
 import { useApp } from "./AppProvider";
 
 type Mode = "login" | "register" | "reset";
 
-function getErrorMessage(error: unknown) {
+function friendlyError(error: unknown) {
   const code = (error as { code?: string })?.code;
 
   const messages: Record<string, string> = {
-    "auth/invalid-email": "Invalid email address.",
-    "auth/invalid-credential": "Incorrect email or password.",
-    "auth/wrong-password": "Incorrect email or password.",
-    "auth/user-not-found": "Incorrect email or password.",
-    "auth/email-already-in-use": "This email is already registered.",
-    "auth/weak-password": "Password must contain at least six characters.",
-    "auth/too-many-requests": "Too many attempts. Please try again later.",
+    "auth/invalid-email": "Enter a valid email address.",
+
+    "auth/invalid-credential": "Email or password is incorrect.",
+
+    "auth/wrong-password": "Email or password is incorrect.",
+
+    "auth/user-not-found": "Email or password is incorrect.",
+
+    "auth/email-already-in-use": "An account already exists with that email.",
+
+    "auth/weak-password": "Choose a password with at least six characters.",
+
+    "auth/too-many-requests": "Too many attempts. Please wait and try again.",
+
     "auth/popup-closed-by-user": "Google sign-in was cancelled.",
-    "auth/operation-not-allowed": "This authentication method is not enabled.",
+
+    "auth/operation-not-allowed":
+      "This sign-in method isn't enabled in Firebase.",
+
     "auth/network-request-failed": "Network error. Please try again.",
   };
 
@@ -49,69 +56,69 @@ export default function AuthModal({
     register,
     guestLogin,
     googleLogin,
-    resetPassword,
     demo,
     configError,
   } = useApp();
 
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
+    const el = dialog.current;
 
-    dialog?.showModal();
+    el?.showModal();
 
-    return () => dialog?.close();
+    return () => {
+      el?.close();
+    };
   }, []);
 
-  async function handleAction(action: () => Promise<void>) {
+  async function act(fn: () => Promise<void>) {
     setPending(true);
     setError("");
     setNotice("");
 
     try {
-      await action();
-    } catch (error) {
-      setError(getErrorMessage(error));
+      await fn();
+    } catch (err) {
+      setError(friendlyError(err));
     } finally {
       setPending(false);
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    void handleAction(async () => {
+    void act(async () => {
       if (mode === "reset") {
-        await resetPassword(email.trim());
+        setNotice(
+          "Password reset emails are disabled in this internship demonstration. No email was sent.",
+        );
 
-        setNotice("If an account exists, a reset email will be sent.");
-      } else if (mode === "register") {
-        await register(email.trim(), password);
-      } else {
-        await logIn(email.trim(), password);
+        return;
       }
+
+      await (mode === "register" ? register : logIn)(email.trim(), password);
     });
   }
 
   const heading =
     mode === "register"
-      ? "Sign up to Summarist"
+      ? "Create your account"
       : mode === "reset"
         ? "Reset your password"
-        : "Log in to Summarist";
+        : "Welcome back";
 
   return (
     <dialog
-      ref={dialogRef}
       className="auth-modal"
-      aria-labelledby="auth-heading"
+      ref={dialog}
       onCancel={(event) => {
         event.preventDefault();
 
@@ -122,25 +129,35 @@ export default function AuthModal({
           closeAuth();
         }
       }}
+      aria-labelledby="auth-heading"
     >
       <div className="auth-modal__content">
         <button
           className="icon-button auth-modal__close"
           aria-label="Close authentication"
-          onClick={closeAuth}
           disabled={pending}
+          onClick={closeAuth}
         >
           <FiX />
         </button>
 
+        <span className="eyebrow">SUMMARIST</span>
+
         <h2 id="auth-heading">{heading}</h2>
+
+        <p className="muted">
+          {mode === "reset"
+            ? "Password reset emails are disabled in this demonstration."
+            : "Make room for a little more learning."}
+        </p>
 
         {configError ? (
           <p className="form-error">Firebase configuration is incomplete.</p>
         ) : (
           demo && (
             <p className="demo-note">
-              Guest preview is available. Connect Firebase to use real accounts.
+              Portfolio preview: guest access is available. Connect Firebase to
+              use real accounts.
             </p>
           )
         )}
@@ -149,10 +166,10 @@ export default function AuthModal({
           <button
             className="btn btn--guest"
             disabled={pending || configError}
-            onClick={() => void handleAction(guestLogin)}
+            onClick={() => void act(guestLogin)}
           >
             <FiUser />
-            Login as a Guest
+            Continue as guest
           </button>
         )}
 
@@ -161,28 +178,29 @@ export default function AuthModal({
             <button
               className="btn btn--outline"
               disabled={pending || demo}
-              onClick={() => void handleAction(googleLogin)}
+              onClick={() => void act(googleLogin)}
             >
               <FcGoogle />
               Continue with Google
             </button>
 
             <div className="auth-modal__divider">
-              <span>or</span>
+              <span>or use email</span>
             </div>
           </>
         )}
 
-        <form className="auth-modal__form" onSubmit={handleSubmit}>
+        <form className="auth-modal__form" onSubmit={submit}>
           <label>
             Email address
             <input
-              type="email"
-              value={email}
-              autoComplete="email"
               required
-              disabled={demo || pending}
+              type="email"
+              autoComplete="email"
+              value={email}
               onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              disabled={demo || pending}
             />
           </label>
 
@@ -190,27 +208,28 @@ export default function AuthModal({
             <label>
               Password
               <input
-                type="password"
-                value={password}
                 required
-                minLength={mode === "register" ? 6 : undefined}
+                type="password"
                 autoComplete={
                   mode === "register" ? "new-password" : "current-password"
                 }
-                disabled={demo || pending}
+                minLength={mode === "register" ? 6 : undefined}
+                value={password}
                 onChange={(event) => setPassword(event.target.value)}
+                placeholder="Your password"
+                disabled={demo || pending}
               />
             </label>
           )}
 
-          <button type="submit" className="btn" disabled={pending || demo}>
+          <button className="btn" type="submit" disabled={pending || demo}>
             {pending
-              ? "Please wait..."
+              ? "Please wait…"
               : mode === "register"
                 ? "Sign up"
                 : mode === "reset"
-                  ? "Send reset link"
-                  : "Login"}
+                  ? "Simulate password reset"
+                  : "Log in"}
           </button>
         </form>
 
@@ -233,10 +252,11 @@ export default function AuthModal({
               disabled={pending}
               onClick={() => changeMode("reset")}
             >
-              Forgot your password?
+              Forgot password?
             </button>
 
             <div className="auth-modal__switch">
+              New here?{" "}
               <button
                 className="text-button"
                 disabled={pending}

@@ -18,7 +18,6 @@ import {
   signOut,
   GoogleAuthProvider,
   signInWithPopup,
-  sendPasswordResetEmail,
 } from "firebase/auth";
 
 import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
@@ -60,7 +59,6 @@ type AppState = {
 
   guestLogin: () => Promise<void>;
   googleLogin: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
   logOut: () => Promise<void>;
   saveBook: (book: Book, saved: boolean) => Promise<void>;
   finishBook: (book: Book) => Promise<void>;
@@ -311,10 +309,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     completeAuth();
   }
 
-  async function resetPassword(email: string) {
-    await sendPasswordResetEmail(requireAuth(), email);
-  }
-
   async function logOut() {
     if (auth) {
       await signOut(auth);
@@ -400,7 +394,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         register,
         guestLogin,
         googleLogin,
-        resetPassword,
         logOut,
         saveBook: (book, saved) => writeLibraryEntry(book, { saved }),
         finishBook: (book) => writeLibraryEntry(book, { finished: true }),
