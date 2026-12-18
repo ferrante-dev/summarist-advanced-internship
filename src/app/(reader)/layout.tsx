@@ -1,13 +1,7 @@
 import ReaderShell from "@/components/ReaderShell";
 
-export default function ReaderLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <ReaderShell>
-      {children}
-    </ReaderShell>
-  );
+import "./reader.css";
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <ReaderShell>{children}</ReaderShell>;
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { FiLock } from "react-icons/fi";
+import Image from "next/image";
+import { FiLock, FiUser } from "react-icons/fi";
 import { useApp } from "./AppProvider";
 
 export default function LoginPrompt({
-  title = "Log in to your account",
-  text = "Log in to access your personal reading space.",
+  title = "Your reading space awaits",
+  text = "Log in to view your account and saved books.",
   returnTo = "/for-you",
 }: {
   title?: string;
@@ -14,11 +15,31 @@ export default function LoginPrompt({
 }) {
   const { openAuth } = useApp();
 
+  const showIllustration = returnTo === "/library" || returnTo === "/settings";
+
   return (
-    <div className="login-prompt">
-      <div className="login-prompt__icon">
-        <FiLock />
-      </div>
+    <div
+      className={`login-prompt${
+        showIllustration ? " login-prompt--illustrated" : ""
+      }`}
+    >
+      {showIllustration ? (
+        <Image
+          className="login-prompt__image"
+          src="/images/login.png"
+          alt=""
+          width={360}
+          height={248}
+        />
+      ) : (
+        <div className="login-prompt__icon" aria-hidden="true">
+          <FiLock />
+
+          <span>
+            <FiUser />
+          </span>
+        </div>
+      )}
 
       <h2>{title}</h2>
 
